@@ -6,5 +6,4 @@
 4. Risks
 5. Recommendations
 
-The `04-risks.md` section should focus only on risks that are supported by the
-background material and the task issue.
+Workflow verification draft.
