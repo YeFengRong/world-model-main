@@ -1,0 +1,5 @@
+openai
+anthropic
+requests
+pydantic
+PyYAML

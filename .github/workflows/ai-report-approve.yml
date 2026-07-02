@@ -1,0 +1,51 @@
+name: AI Report Approval
+
+on:
+  issue_comment:
+    types:
+      - created
+
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
+
+jobs:
+  approve:
+    name: Commit approved report text to pull request
+    runs-on: ubuntu-latest
+    if: >-
+      startsWith(github.event.comment.body, '/approve-ai-draft') &&
+      contains(github.event.issue.labels.*.name, 'ai-review') &&
+      !contains(github.event.issue.labels.*.name, 'ai-committed') &&
+      contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association)
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+
+      - name: Configure Git author
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Commit approved Markdown and open pull request
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_EVENT_PATH: ${{ github.event_path }}
+          AUTO_MERGE_ENABLED: ${{ vars.AUTO_MERGE_ENABLED || 'true' }}
+          AUTO_MERGE_METHOD: ${{ vars.AUTO_MERGE_METHOD || 'SQUASH' }}
+        run: python automation/approve_report.py
