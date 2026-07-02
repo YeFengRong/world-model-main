@@ -1,0 +1,42 @@
+name: Pull Request Validation
+
+on:
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validate pull request
+    runs-on: ubuntu-latest
+
+    steps:
+      # The validation job checks out the proposed pull request contents so the
+      # parser and approval-contract tests run against the exact code that would
+      # be merged into the protected branch.
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      # Python 3.12 matches the runtime used by both AI report workflows. Keeping
+      # the validation workflow on the same version reduces environment-specific
+      # differences between pull request checks and production automation.
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      # Dependencies are installed even though the current tests do not call the
+      # model providers. Import-time compatibility matters for workflow scripts,
+      # so this step catches broken package declarations before merge.
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+
+      # These tests cover task issue parsing, approval comment parsing, and the
+      # review issue metadata contract used between Workflow A and Workflow B.
+      - name: Run parser and workflow contract tests
+        run: python -m unittest discover -s tests
