@@ -385,7 +385,7 @@ class GitHubClient:
             {"body": body},
         )
 
-    def add_labels(self, issue_number: int, labels: list[str]) -> dict[str, Any]:
+    def add_labels(self, issue_number: int, labels: list[str]) -> Any:
         """Add labels to an issue without replacing existing labels."""
 
         return self.request_json(
@@ -440,7 +440,7 @@ class GitHubClient:
         owner, repo = self.repo_full_name.split("/", 1)
         return f"{quote(owner, safe='')}/{quote(repo, safe='')}"
 
-    def request_json(self, method: str, path: str, payload: dict[str, Any]) -> dict[str, Any]:
+    def request_json(self, method: str, path: str, payload: dict[str, Any]) -> Any:
         """Send one JSON request to GitHub and decode the response body."""
 
         data = json.dumps(payload).encode("utf-8")
@@ -470,8 +470,6 @@ class GitHubClient:
         except json.JSONDecodeError as exc:
             raise WorkflowError("GitHub API response was not valid JSON.") from exc
 
-        if not isinstance(decoded, dict):
-            raise WorkflowError("GitHub API response JSON was not an object.")
         return decoded
 
     def request_graphql(self, query: str, variables: dict[str, Any]) -> dict[str, Any]:
